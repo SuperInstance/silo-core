@@ -114,4 +114,4 @@ Target (a goal, not a measurement): **>80%** of ternary crates connected to
 
 ## License
 
-Licensed under either of [MIT](LICENSE) or [Apache-2.0](LICENSE-APACHE), at your option.
+Licensed under the [MIT License](LICENSE).
