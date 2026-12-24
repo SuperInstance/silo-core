@@ -4,7 +4,7 @@
 
 use ternary_types::Ternary::{self, Negative, Neutral, Positive};
 
-/// Forward difference: Δf[n] = f[n+1] - f[n] (Z₃ subtraction).
+/// Forward difference: `Δf[n] = f[n+1] - f[n]` (Z₃ subtraction).
 pub fn forward_difference(seq: &[Ternary]) -> Vec<Ternary> {
     seq.windows(2).map(|w| w[1] - w[0]).collect()
 }
@@ -25,23 +25,28 @@ pub fn num_transitions(seq: &[Ternary]) -> usize {
     seq.windows(2).filter(|w| w[0] != w[1]).count()
 }
 
-/// Find local extrema in a ternary sequence.
-/// A position is an extremum if the trit changes direction.
+/// Indices of the strict local extrema: positions whose value is above both
+/// neighbours, or below both.
+///
+/// "Above" means the order `-1 < 0 < +1`, not arithmetic mod 3. The two ends
+/// and flat stretches are never extrema.
+///
+/// ```
+/// use silo_core::analysis::local_extrema;
+/// use silo_core::trits::{Negative, Neutral, Positive};
+///
+/// assert_eq!(local_extrema(&[Neutral, Positive, Negative]), [1]);
+/// ```
 pub fn local_extrema(seq: &[Ternary]) -> Vec<usize> {
-    if seq.len() < 3 {
-        return Vec::new();
-    }
-    let diffs = forward_difference(seq);
-    let mut extrema = Vec::new();
-    for i in 1..diffs.len() {
-        if diffs[i] != Neutral && diffs[i-1] != Neutral && diffs[i] != diffs[i-1] {
-            extrema.push(i);
-        }
-    }
-    extrema
+    seq.windows(3)
+        .enumerate()
+        .filter(|(_, w)| (w[1] > w[0] && w[1] > w[2]) || (w[1] < w[0] && w[1] < w[2]))
+        .map(|(i, _)| i + 1)
+        .collect()
 }
 
-/// Entropy of a ternary sequence (in bits).
+/// Shannon entropy of the symbol frequencies of a ternary sequence, in bits.
+/// Returns 0.0 for an empty sequence.
 pub fn ternary_entropy(seq: &[Ternary]) -> f64 {
     let n = seq.len() as f64;
     if n == 0.0 {
@@ -61,17 +66,19 @@ pub fn ternary_entropy(seq: &[Ternary]) -> f64 {
     h
 }
 
-/// Compute the autocorrelation of a ternary sequence at lag τ.
+/// Compute the autocorrelation of a ternary sequence at lag τ: the mean of
+/// `seq[i] * seq[i + lag]` as ordinary integers, so it lies in `[-1, 1]`.
+/// Returns 0.0 when `lag >= seq.len()`.
 pub fn autocorrelation(seq: &[Ternary], lag: usize) -> f64 {
     if lag >= seq.len() {
         return 0.0;
     }
     let n = seq.len() - lag;
-    let mut sum = 0;
+    let mut sum = 0_i64;
     for i in 0..n {
         let a = i8::from(seq[i]);
         let b = i8::from(seq[i + lag]);
-        sum += a * b;
+        sum += i64::from(a * b);
     }
     sum as f64 / n as f64
 }
@@ -113,9 +120,9 @@ mod tests {
     fn test_cumulative_sum() {
         let seq = [Positive, Negative, Positive];
         let cs = cumulative_sum(&seq);
-        assert_eq!(cs[0], Positive);   // 1
-        assert_eq!(cs[1], Neutral);    // 1 + -1 = 0
-        assert_eq!(cs[2], Positive);   // 0 + +1 = +1
+        assert_eq!(cs[0], Positive); // 1
+        assert_eq!(cs[1], Neutral); // 1 + -1 = 0
+        assert_eq!(cs[2], Positive); // 0 + +1 = +1
     }
 
     #[test]

@@ -3,8 +3,9 @@
 //! **Core math silo for the SuperInstance ternary fleet.**
 //!
 //! Separates pure Z₃ computation (the Silo) from the Pincher reflex runtime.
-//! All ternary math crates in the fleet depend on `silo-core` → `ternary-types`,
-//! forming a clean dependency hierarchy:
+//! Ternary math crates are meant to depend on `silo-core` → `ternary-types`,
+//! forming a clean dependency hierarchy (the design, not a survey of what
+//! depends on what today):
 //!
 //! ```text
 //! ┌─────────────────────────────────────────────┐
@@ -27,7 +28,7 @@
 //! | Layer | Role | Dependencies |
 //! |-------|------|--------------|
 //! | **Silo** | Pure math on Z₃ | `ternary-types` only |
-//! | **Pincher** | Runtime, reflexes, persistence | `silo-core` + `ternary-types` |
+//! | **Pincher** | Runtime, reflexes, persistence | `ternary-types` today; `silo-core` by design |
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -37,9 +38,14 @@ pub mod analysis;
 pub mod geometry;
 
 // Re-export ternary-types for convenience
-pub use ternary_types::{Ternary, TritVector, TernaryMatrix, PackedTrits};
+pub use ternary_types::{PackedTrits, Ternary, TernaryError, TernaryMatrix, TritVector};
 
 /// Short aliases for Ternary variants.
 pub mod trits {
     pub use ternary_types::Ternary::{Negative, Neutral, Positive};
 }
+
+// Compile and run every Rust example in the README.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;
