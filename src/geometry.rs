@@ -1,39 +1,69 @@
 //! Geometry in ternary space.
 //!
-//! Provides geometric operations over Z₃: distances, transformations,
-//! and lattice operations.
+//! Distances and transformations on ternary points. Distances treat the
+//! trits as the integers -1, 0, +1; they are not computed mod 3.
+//!
+//! The distance functions require equal lengths and panic otherwise.
 
 use ternary_types::Ternary::{self, Negative, Neutral, Positive};
+/// Panic unless the two points have the same number of coordinates.
+fn check_len(a: &[Ternary], b: &[Ternary]) {
+    assert_eq!(a.len(), b.len(), "points differ in dimension");
+}
+
 /// Squared Euclidean distance between two ternary vectors.
 ///
 /// Each trit difference contributes:
 /// - 0 if equal
 /// - 1 if one is 0 and the other is ±1
 /// - 4 if opposite (-1 vs +1)
+///
+/// # Panics
+///
+/// Panics if the lengths differ.
 pub fn squared_distance(a: &[Ternary], b: &[Ternary]) -> usize {
-    a.iter().zip(b.iter()).map(|(x, y)| {
-        match (x, y) {
+    check_len(a, b);
+    a.iter()
+        .zip(b.iter())
+        .map(|(x, y)| match (x, y) {
             (a, b) if a == b => 0,
             (Negative, Positive) | (Positive, Negative) => 4,
             _ => 1,
-        }
-    }).sum()
+        })
+        .sum()
 }
 
-/// Manahattan (L1) distance between two ternary vectors.
+/// Manhattan (L1) distance between two ternary vectors.
+///
+/// # Panics
+///
+/// Panics if the lengths differ.
 pub fn manhattan_distance(a: &[Ternary], b: &[Ternary]) -> usize {
-    a.iter().zip(b.iter()).map(|(x, y)| {
-        let dx = i8::from(*x) - i8::from(*y);
-        dx.unsigned_abs() as usize
-    }).sum()
+    check_len(a, b);
+    a.iter()
+        .zip(b.iter())
+        .map(|(x, y)| {
+            let dx = i8::from(*x) - i8::from(*y);
+            dx.unsigned_abs() as usize
+        })
+        .sum()
 }
 
 /// Chebyshev (L∞) distance between two ternary vectors.
+///
+/// # Panics
+///
+/// Panics if the lengths differ.
 pub fn chebyshev_distance(a: &[Ternary], b: &[Ternary]) -> usize {
-    a.iter().zip(b.iter()).map(|(x, y)| {
-        let dx = i8::from(*x) - i8::from(*y);
-        dx.unsigned_abs() as usize
-    }).max().unwrap_or(0)
+    check_len(a, b);
+    a.iter()
+        .zip(b.iter())
+        .map(|(x, y)| {
+            let dx = i8::from(*x) - i8::from(*y);
+            dx.unsigned_abs() as usize
+        })
+        .max()
+        .unwrap_or(0)
 }
 
 /// Reflect a point through the origin: P → -P.
@@ -48,7 +78,10 @@ pub fn rotate_90(v: (Ternary, Ternary)) -> (Ternary, Ternary) {
     (-v.1, v.0)
 }
 
-/// Generate all ternary points on a sphere of given radius (L∞ norm).
+/// The points of the 3-dimensional ternary cube whose L∞ norm is `radius`.
+///
+/// Coordinates are trits, so only two radii are non-empty: 0 gives the origin
+/// and 1 gives the other 26 points.
 pub fn ternary_sphere(radius: usize) -> Vec<Vec<Ternary>> {
     let mut points = Vec::new();
     // For L∞ norm, each coordinate ∈ {-1, 0, +1} scaled by radius
@@ -56,7 +89,11 @@ pub fn ternary_sphere(radius: usize) -> Vec<Vec<Ternary>> {
         for &y in &[Negative, Neutral, Positive] {
             for &z in &[Negative, Neutral, Positive] {
                 let coords = vec![x, y, z];
-                let norm: usize = coords.iter().map(|t| i8::from(*t).unsigned_abs() as usize).max().unwrap();
+                let norm: usize = coords
+                    .iter()
+                    .map(|t| i8::from(*t).unsigned_abs() as usize)
+                    .max()
+                    .unwrap();
                 if norm == radius {
                     points.push(coords);
                 }
@@ -98,7 +135,7 @@ mod tests {
         let (x, y) = (Positive, Negative);
         let (rx, ry) = rotate_90((x, y));
         assert_eq!(rx, -y); // -(-1) = +1 → Negative?
-        assert_eq!(ry, x);  // +1 = Positive
+        assert_eq!(ry, x); // +1 = Positive
     }
 
     #[test]

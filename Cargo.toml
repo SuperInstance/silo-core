@@ -2,11 +2,19 @@
 name = "silo-core"
 version = "0.1.0"
 edition = "2021"
-description = "Core math silo for the SuperInstance ternary fleet. Pure Z₃ computation separated from the Pincher reflex runtime."
+rust-version = "1.76"
+description = "Pure Z₃ math for the SuperInstance ternary fleet: algebra, geometry and analysis on balanced trits."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/SuperInstance/silo-core"
-keywords = ["ternary", "silo", "pincher", "z3", "math"]
+readme = "README.md"
+keywords = ["ternary", "trit", "silo", "z3", "math"]
 categories = ["mathematics", "science"]
+exclude = ["/.github", "/.gitignore", "/AGENT.md", "/memory"]
 
 [dependencies]
-ternary-types = { git = "https://github.com/SuperInstance/ternary-types.git", features = ["std"] }
+# `git` is used while building from this repository; `cargo publish` drops it
+# and keeps `version`. Once ternary-types is on crates.io, delete `git` and `rev`.
+ternary-types = { version = "0.3.0", git = "https://github.com/SuperInstance/ternary-types", rev = "422207aa902054f05d81a4a53d22fc8cb67175fe" }
+
+[dev-dependencies]
+proptest = "1"
