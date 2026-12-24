@@ -3,7 +3,7 @@
 //! Core operations: polynomial evaluation, linear algebra, and
 //! algebraic invariants over the ternary field.
 
-use ternary_types::Ternary::{self, Neutral};
+use ternary_types::Ternary::{self, Negative, Neutral, Positive};
 use ternary_types::{TernaryConvertible, TritVector};
 
 /// Evaluate a polynomial with ternary coefficients at a ternary point.
@@ -61,19 +61,30 @@ pub fn convolve(a: &[Ternary], b: &[Ternary]) -> Vec<Ternary> {
     if a.is_empty() || b.is_empty() {
         return Vec::new();
     }
-    let mut result = vec![Neutral; a.len() + b.len() - 1];
+    // Add up ordinary numbers and take them mod 3 once at the end: a plain sum
+    // over a whole row is something the compiler can do many trits at a time.
+    let b: Vec<i32> = b.iter().map(|&t| i32::from(i8::from(t))).collect();
+    let mut sums = vec![0i32; a.len() + b.len() - 1];
     for (i, &x) in a.iter().enumerate() {
-        for (j, &y) in b.iter().enumerate() {
-            result[i + j] = result[i + j] + x * y;
+        let x = i32::from(i8::from(x));
+        if x != 0 {
+            for (sum, &y) in sums[i..].iter_mut().zip(&b) {
+                *sum += x * y;
+            }
         }
     }
-    result
+    sums.into_iter()
+        .map(|sum| match sum.rem_euclid(3) {
+            0 => Neutral,
+            1 => Positive,
+            _ => Negative,
+        })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ternary_types::Ternary::{Negative, Positive};
 
     #[test]
     fn test_eval_poly() {
@@ -128,5 +139,28 @@ mod tests {
         assert_eq!(c[0], Negative);
         assert_eq!(c[1], Neutral);
         assert_eq!(c[2], Positive);
+    }
+
+    #[test]
+    fn convolve_follows_the_definition() {
+        let mut seed = 1u32;
+        let mut trits = |n: usize| -> Vec<Ternary> {
+            (0..n)
+                .map(|_| {
+                    seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    [Negative, Neutral, Positive][(seed >> 16) as usize % 3]
+                })
+                .collect()
+        };
+        for (n, m) in [(0, 3), (1, 1), (1, 9), (7, 5), (40, 33), (130, 3)] {
+            let (a, b) = (trits(n), trits(m));
+            let mut slow = vec![Neutral; if n * m == 0 { 0 } else { n + m - 1 }];
+            for (i, &x) in a.iter().enumerate() {
+                for (j, &y) in b.iter().enumerate() {
+                    slow[i + j] = slow[i + j] + x * y;
+                }
+            }
+            assert_eq!(convolve(&a, &b), slow, "{n} by {m}");
+        }
     }
 }
