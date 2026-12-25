@@ -2,6 +2,30 @@
 
 **Core math silo for the SuperInstance ternary fleet.**
 
+## Install
+
+```sh
+cargo add silo-core
+```
+
+or in Cargo.toml:
+
+```toml
+[dependencies]
+silo-core = "0.1.2"
+```
+
+Latest release: **0.1.2** — [docs.rs](https://docs.rs/silo-core) · [source](https://github.com/SuperInstance/silo-core) · [CHANGELOG](CHANGELOG.md)
+
+## Version history
+
+| Version | Released | What changed |
+|---|---|---|
+| 0.1.2 | 2026-12-25 | Released 2026-12-25. |
+| 0.1.1 | 2026-12-25 | `convolve` adds up a whole row of ordinary numbers and takes them mod 3 once at the end, instead of reducing every product as it goes. The r |
+| 0.1.0 | 2026-12-24 | Released 2026-12-24. |
+
+
 Separates pure Z₃ computation (the **Silo**) from the Pincher reflex runtime.
 Ternary math crates are meant to depend on `silo-core` → `ternary-types`,
 forming a clean dependency hierarchy.
